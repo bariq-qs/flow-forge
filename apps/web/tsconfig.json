@@ -10,7 +10,9 @@
     "noUnusedParameters": true,
     "baseUrl": ".",
     "paths": { "@/*": ["./src/*"] },
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "types": ["vite/client"],
+    "noEmit": true
   },
   "include": ["src", "vite.config.ts"]
 }

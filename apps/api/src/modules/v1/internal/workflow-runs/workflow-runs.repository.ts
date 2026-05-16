@@ -81,7 +81,10 @@ async function persistResults(
   tenantId: string,
   results: WorkflowRunResult,
 ): Promise<void> {
-  const rows = Object.values(results).map((r) => ({
+  const stepValues = Object.values(results)
+  if (stepValues.length === 0) return
+
+  const stepRows = stepValues.map((r) => ({
     id: uuidv4(),
     run_id: runId,
     tenant_id: tenantId,
@@ -95,7 +98,23 @@ async function persistResults(
     finished_at: r.finishedAt.toISOString(),
   }))
 
-  if (rows.length > 0) await db('step_runs').insert(rows)
+  // execution_logs: one row per step that produced output or an error.
+  // This is the separate high-volume log store — append-only, never updated.
+  const logRows = stepValues
+    .filter((r) => r.output !== undefined || r.error)
+    .map((r) => ({
+      id: uuidv4(),
+      run_id: runId,
+      step_id: r.stepId,
+      level: r.status === 'failed' ? 'error' : 'info',
+      message: r.error ?? JSON.stringify(r.output),
+      logged_at: r.finishedAt.toISOString(),
+    }))
+
+  await db.transaction(async (trx) => {
+    await trx('step_runs').insert(stepRows)
+    if (logRows.length > 0) await trx('execution_logs').insert(logRows)
+  })
 }
 
 export async function listRuns(

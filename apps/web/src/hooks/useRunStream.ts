@@ -20,9 +20,13 @@ export function useRunStream(runId: string | null) {
     let shouldReconnect = true
 
     function connect() {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-      const host = window.location.host
-      const url = `${protocol}//${host}/api/v1/runs/${runId}/stream?token=${token}`
+      const wsBase = import.meta.env.VITE_WS_BASE_URL as string | undefined
+      const url = wsBase
+        ? `${wsBase}/api/v1/runs/${runId}/stream?token=${token}`
+        : (() => {
+            const protocol = globalThis.location.protocol === 'https:' ? 'wss:' : 'ws:'
+            return `${protocol}//${globalThis.location.host}/api/v1/runs/${runId}/stream?token=${token}`
+          })()
       const ws = new WebSocket(url)
       wsRef.current = ws
 
