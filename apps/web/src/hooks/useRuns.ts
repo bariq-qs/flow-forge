@@ -30,3 +30,9 @@ export function useCancelRun() {
     onSuccess: (_data, runId) => qc.invalidateQueries({ queryKey: runKeys.detail(runId) }),
   })
 }
+
+export function useAnalyzeRun() {
+  return useMutation({
+    mutationFn: (runId: string) => runsApi.analyzeRun(runId),
+  })
+}

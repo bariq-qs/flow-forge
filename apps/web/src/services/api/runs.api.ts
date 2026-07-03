@@ -1,6 +1,6 @@
 import { apiClient } from './client'
 import type { ApiResponse, PaginatedResponse } from '../../types/api.types'
-import type { RunDto } from '../../types/run.types'
+import type { RunDto, FailureAnalysisDto } from '../../types/run.types'
 
 export async function triggerRun(workflowId: string): Promise<RunDto> {
   const res = await apiClient.post<ApiResponse<RunDto>>(`/v1/workflows/${workflowId}/trigger`)
@@ -25,5 +25,10 @@ export async function getRun(runId: string): Promise<RunDto> {
 
 export async function cancelRun(runId: string): Promise<RunDto> {
   const res = await apiClient.post<ApiResponse<RunDto>>(`/v1/runs/${runId}/cancel`)
+  return res.data.data!
+}
+
+export async function analyzeRun(runId: string): Promise<FailureAnalysisDto> {
+  const res = await apiClient.post<ApiResponse<FailureAnalysisDto>>(`/v1/runs/${runId}/analyze`)
   return res.data.data!
 }

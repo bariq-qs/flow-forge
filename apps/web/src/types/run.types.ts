@@ -26,6 +26,15 @@ export interface StepRunDto {
   finishedAt: string | null
 }
 
+export interface FailureAnalysisDto {
+  runId: string
+  stepId: string
+  stepName: string
+  diagnosis: string
+  suggestedFix: string
+  confidence: 'low' | 'medium' | 'high'
+}
+
 export type WsEventType =
   | 'run:start'
   | 'run:success'

@@ -6,6 +6,7 @@ import { Separator } from '@/components/ui/separator'
 import { DagCanvas } from '../components/dag/DagCanvas'
 import { RunStatusBadge } from '../components/run/RunStatusBadge'
 import { StepTimeline } from '../components/run/StepTimeline'
+import { FailureAnalysisCard } from '../components/run/FailureAnalysisCard'
 import { useRun, useCancelRun } from '../hooks/useRuns'
 import { useWorkflow, useWorkflowVersions } from '../hooks/useWorkflows'
 import { useRunStream } from '../hooks/useRunStream'
@@ -90,6 +91,10 @@ export function RunDetailPage() {
           <p className="text-sm font-semibold text-red-700">Run Error</p>
           <p className="text-sm font-mono text-red-600 mt-1">{run.error}</p>
         </div>
+      )}
+
+      {(displayStatus === 'failed' || displayStatus === 'timeout') && (
+        <FailureAnalysisCard runId={runId!} />
       )}
     </div>
   )
