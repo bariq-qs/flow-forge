@@ -5,8 +5,9 @@ import { HTTP_STATUS } from '../../../../pkg/constant'
 import { executeWorkflow } from '../../../../engine/executor/index'
 import { globalEmitter } from '../../../../engine/events/emitter'
 import { getCurrentDefinition } from '../workflows/workflows.repository'
-import type { RunDto, StepRunDto, RunRow, StepRunRow } from './workflow-runs.interface'
-import type { WorkflowRunResult } from '../../../../interface/workflow.interface'
+import { analyzeFailure } from '../../../../pkg/llm'
+import type { RunDto, StepRunDto, FailureAnalysisDto, RunRow, StepRunRow } from './workflow-runs.interface'
+import type { WorkflowRunResult, DagDefinition } from '../../../../interface/workflow.interface'
 import type { TriggerType } from '../../../../pkg/constant'
 
 function toRunDto(row: RunRow): RunDto {
@@ -142,6 +143,56 @@ export async function getRun(tenantId: string, runId: string): Promise<RunDto & 
   const steps = await db('step_runs').where('run_id', runId).select<StepRunRow[]>()
 
   return { ...toRunDto(run), steps: steps.map(toStepDto) }
+}
+
+export async function analyzeRunFailure(tenantId: string, runId: string): Promise<FailureAnalysisDto> {
+  const run = await db('workflow_runs').where({ id: runId, tenant_id: tenantId }).first<RunRow>()
+  if (!run) {
+    const err = new Error(`Run "${runId}" not found`) as Error & { statusCode: number }
+    err.statusCode = HTTP_STATUS.NOT_FOUND
+    throw err
+  }
+
+  if (run.status !== 'failed' && run.status !== 'timeout') {
+    const err = new Error(
+      `Cannot analyze a run with status "${run.status}" — only failed or timed-out runs can be diagnosed`,
+    ) as Error & { statusCode: number }
+    err.statusCode = HTTP_STATUS.BAD_REQUEST
+    throw err
+  }
+
+  const failedStep = await db('step_runs')
+    .where({ run_id: runId, tenant_id: tenantId, status: 'failed' })
+    .orderBy('finished_at', 'desc')
+    .first<StepRunRow>()
+
+  if (!failedStep) {
+    const err = new Error('No failed step found for this run') as Error & { statusCode: number }
+    err.statusCode = HTTP_STATUS.NOT_FOUND
+    throw err
+  }
+
+  const [workflow, version] = await Promise.all([
+    db('workflows').where({ id: run.workflow_id, tenant_id: tenantId }).first<{ name: string }>(),
+    db('workflow_versions').where({ id: run.version_id, tenant_id: tenantId }).first<{ definition: string }>(),
+  ])
+
+  const definition = version ? (JSON.parse(version.definition) as DagDefinition) : undefined
+  const stepDef = definition?.steps.find((s) => s.id === failedStep.step_id)
+  // step_runs.step_name currently mirrors step_id (see persistResults above);
+  // the human-readable name only lives in the versioned DAG definition.
+  const stepName = stepDef?.name ?? failedStep.step_name
+
+  const analysis = await analyzeFailure({
+    workflowName: workflow?.name ?? 'unknown workflow',
+    stepName,
+    stepType: stepDef?.type ?? 'unknown',
+    attempts: failedStep.attempts,
+    error: failedStep.error ?? run.error ?? 'Unknown error',
+    stepConfig: stepDef?.config,
+  })
+
+  return { runId, stepId: failedStep.step_id, stepName, ...analysis }
 }
 
 export async function cancelRun(tenantId: string, runId: string): Promise<RunDto> {

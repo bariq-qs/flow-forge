@@ -20,6 +20,9 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().default('http://localhost:5173'),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
+
+  ANTHROPIC_API_KEY: z.string().optional(),
+  AI_MODEL: z.string().default('claude-opus-4-8'),
 })
 
 const parsed = envSchema.safeParse(process.env)
@@ -57,6 +60,10 @@ export const config = {
     origin: env.CORS_ORIGIN,
   },
   logLevel: env.LOG_LEVEL,
+  ai: {
+    anthropicApiKey: env.ANTHROPIC_API_KEY,
+    model: env.AI_MODEL,
+  },
 } as const
 
 export type AppConfig = typeof config

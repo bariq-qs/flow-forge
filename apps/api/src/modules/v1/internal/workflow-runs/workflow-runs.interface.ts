@@ -48,3 +48,12 @@ export interface StepRunDto {
   startedAt: string | null
   finishedAt: string | null
 }
+
+export interface FailureAnalysisDto {
+  runId: string
+  stepId: string
+  stepName: string
+  diagnosis: string
+  suggestedFix: string
+  confidence: 'low' | 'medium' | 'high'
+}

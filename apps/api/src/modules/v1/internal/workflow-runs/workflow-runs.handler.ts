@@ -1,5 +1,5 @@
 import type { FastifyRequest, FastifyReply } from 'fastify'
-import { triggerRun, listRuns, getRun, cancelRun } from './workflow-runs.repository'
+import { triggerRun, listRuns, getRun, cancelRun, analyzeRunFailure } from './workflow-runs.repository'
 import { successResponse, paginationResponse } from '../../../../pkg/response'
 import { HTTP_STATUS } from '../../../../pkg/constant'
 
@@ -32,6 +32,14 @@ export async function getRunHandler(
 ): Promise<void> {
   const run = await getRun(req.tenantId, req.params.runId)
   reply.send(successResponse(run))
+}
+
+export async function analyzeRunHandler(
+  req: FastifyRequest<{ Params: { runId: string } }>,
+  reply: FastifyReply,
+): Promise<void> {
+  const analysis = await analyzeRunFailure(req.tenantId, req.params.runId)
+  reply.send(successResponse(analysis))
 }
 
 export async function cancelRunHandler(
