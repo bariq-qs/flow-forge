@@ -11,12 +11,16 @@ export async function buildApp() {
     disableRequestLogging: config.isTest,
   })
 
+  // Must be registered before any plugin/route registration — Fastify resolves
+  // a route's error/not-found handler from the encapsulation context that was
+  // active when the route was defined, so setting these afterward silently
+  // falls back to Fastify's default {statusCode, error, message} shape.
+  app.setNotFoundHandler(notFoundHandler)
+  app.setErrorHandler(errorHandler)
+
   await registerPlugins(app)
   await loadRoutes(app)
   await registerWsRoutes(app)
-
-  app.setNotFoundHandler(notFoundHandler)
-  app.setErrorHandler(errorHandler)
 
   await app.ready()
   return app
